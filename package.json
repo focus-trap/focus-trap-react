@@ -109,7 +109,7 @@
     "typescript": "^6.0.3"
   },
   "dependencies": {
-    "focus-trap": "^8.2.5",
+    "focus-trap": "^8.2.6",
     "tabbable": "^6.5.2"
   },
   "peerDependencies": {
