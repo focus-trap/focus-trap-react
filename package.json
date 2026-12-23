@@ -104,7 +104,7 @@
     "regenerator-runtime": "^0.14.1",
     "rollup": "^4.70.1",
     "rollup-plugin-livereload": "^2.0.5",
-    "rollup-plugin-serve": "^3.0.0",
+    "rollup-plugin-serve": "^3.0.2",
     "start-server-and-test": "^3.0.13",
     "typescript": "^6.0.3"
   },
