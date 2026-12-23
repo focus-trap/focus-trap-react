@@ -83,7 +83,7 @@
     "babel-jest": "^30.4.1",
     "cypress": "^16.3.0",
     "eslint": "^10.16.0",
-    "eslint-config-prettier": "^10.1.8",
+    "eslint-config-prettier": "^10.2.0",
     "eslint-import-resolver-node": "^0.4.0",
     "eslint-import-resolver-typescript": "^4.4.6",
     "eslint-plugin-cypress": "^7.2.1",
