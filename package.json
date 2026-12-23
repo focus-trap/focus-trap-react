@@ -110,7 +110,7 @@
   },
   "dependencies": {
     "focus-trap": "^8.2.6",
-    "tabbable": "^6.5.2"
+    "tabbable": "^6.5.3"
   },
   "peerDependencies": {
     "@types/react": "^18.0.0 || ^19.0.0",
