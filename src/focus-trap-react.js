@@ -9,6 +9,12 @@ const { isFocusable } = require('tabbable');
 const reactVerMajor = parseInt(/^(\d+)\./.exec(React.version)?.[1] ?? 0, 10);
 
 /**
+ * The trap most recently activated by any `FocusTrap` component in each document.
+ * @type {WeakMap<Document, import('focus-trap').FocusTrap>}
+ */
+const latestTraps = new WeakMap();
+
+/**
  * @type {import('../index.d.ts').FocusTrap}
  */
 class FocusTrap extends React.Component {
@@ -175,6 +181,25 @@ class FocusTrap extends React.Component {
     }
   }
 
+  activateTrap() {
+    this.focusTrap.activate();
+
+    // NOTE: the trap may have been deactivated by one of its own activation handlers
+    if (this.focusTrap.active) {
+      latestTraps.set(this.getDocument(), this.focusTrap);
+    }
+  }
+
+  /**
+   * Determines if a trap (including this one, if reactivated) is now trapping focus, in which
+   *  case this trap's deactivation must not move focus away from it.
+   * @returns {boolean} True if focus should not be returned; false otherwise.
+   */
+  isReturnFocusSuperseded() {
+    const latestTrap = latestTraps.get(this.getDocument());
+    return !!latestTrap?.active && !latestTrap.paused;
+  }
+
   deactivateTrap() {
     // NOTE: it's possible the focus trap has already been deactivated without our knowing it,
     //  especially if the user set the `clickOutsideDeactivates: true` option on the trap,
@@ -235,6 +260,9 @@ class FocusTrap extends React.Component {
       const canReturnFocus = !!(
         // did the consumer allow it?
         this.originalOptions.returnFocusOnDeactivate &&
+        // is focus still ours to return? (we get here asynchronously, so another trap may
+        //  have been activated since this one was deactivated)
+        !this.isReturnFocusSuperseded() &&
         // can we actually focus the node?
         returnFocusNode?.focus &&
         // was there an outside click that allowed deactivation?
@@ -291,7 +319,7 @@ class FocusTrap extends React.Component {
       //  we've now deactivated (we don't know we're amount to get remounted again)
       //  which means we need to reactivate and then pause. Otherwise, do nothing.
       if (this.props.active && !this.focusTrap.active) {
-        this.focusTrap.activate();
+        this.activateTrap();
         if (this.props.paused) {
           this.focusTrap.pause();
         }
@@ -305,7 +333,7 @@ class FocusTrap extends React.Component {
         );
 
         if (this.props.active) {
-          this.focusTrap.activate();
+          this.activateTrap();
         }
 
         if (this.props.paused) {
@@ -339,7 +367,7 @@ class FocusTrap extends React.Component {
 
       if (hasActivated) {
         this.updatePreviousElement();
-        this.focusTrap.activate();
+        this.activateTrap();
       }
 
       if (hasDeactivated) {

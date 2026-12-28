@@ -918,6 +918,177 @@ describe('FocusTrap', () => {
     });
   });
 
+  describe('focus return superseded by another active trap', () => {
+    const TwoTrapsExample = ({ firstOptions, isSecondRenderedFirst }) => {
+      const [activeTrap, setActiveTrap] = React.useState(null);
+      const isPaused = activeTrap === 'second-paused';
+
+      const traps = [
+        <TestFocusTrap
+          key="first"
+          active={activeTrap === 'first'}
+          focusTrapOptions={firstOptions}
+        >
+          <div>
+            <button onClick={() => setActiveTrap('second')}>open second</button>
+            <button onClick={() => setActiveTrap('second-paused')}>
+              open second paused
+            </button>
+          </div>
+        </TestFocusTrap>,
+        <TestFocusTrap
+          key="second"
+          active={activeTrap === 'second' || isPaused}
+          paused={isPaused}
+        >
+          <div>
+            <input aria-label="second input" />
+          </div>
+        </TestFocusTrap>,
+      ];
+
+      return (
+        <>
+          <button onClick={() => setActiveTrap('first')}>open first</button>
+          {isSecondRenderedFirst ? traps.reverse() : traps}
+        </>
+      );
+    };
+
+    const openFirstTrap = async () => {
+      const trigger = screen.getByText('open first');
+      await user.click(trigger);
+      await waitFor(() =>
+        expect(screen.getByText('open second')).toHaveFocus()
+      );
+      return trigger;
+    };
+
+    // NOTE: the newer trap pulls focus back if it escapes, so checking where focus ends up
+    //  isn't enough: the trigger must never get focus while the newer trap is active
+    describe.each([
+      ['by default', undefined],
+      ['after checkCanReturnFocus() settles', () => pause(5)],
+    ])('%s', (_, checkCanReturnFocus) => {
+      it.each([[false], [true]])(
+        'does not return focus once another trap is active, newer trap rendered first=%s',
+        async (isSecondRenderedFirst) => {
+          const onPostDeactivate = jest.fn();
+          render(
+            <TwoTrapsExample
+              firstOptions={{ checkCanReturnFocus, onPostDeactivate }}
+              isSecondRenderedFirst={isSecondRenderedFirst}
+            />
+          );
+          const trigger = await openFirstTrap();
+
+          fireEvent.click(screen.getByText('open second'));
+          const onTriggerFocus = jest.fn();
+          trigger.addEventListener('focus', onTriggerFocus);
+
+          await waitFor(() => expect(onPostDeactivate).toHaveBeenCalled());
+          await waitFor(() =>
+            expect(screen.getByLabelText('second input')).toHaveFocus()
+          );
+
+          expect(onTriggerFocus).not.toHaveBeenCalled();
+        }
+      );
+    });
+
+    it('returns focus if the other active trap is paused', async () => {
+      render(
+        <TwoTrapsExample
+          firstOptions={{ checkCanReturnFocus: () => pause(5) }}
+        />
+      );
+      const trigger = await openFirstTrap();
+
+      fireEvent.click(screen.getByText('open second paused'));
+
+      await waitFor(() => expect(trigger).toHaveFocus());
+    });
+
+    it('does not return focus if the same trap has been reactivated', async () => {
+      let trigger; // eslint-disable-line prefer-const -- referenced by options needed to render it
+      const onPostDeactivate = jest.fn();
+      const firstOptions = {
+        checkCanReturnFocus: () => pause(5),
+        // NOTE: without this, reactivation makes the focused node in the trap the return target
+        setReturnFocus: () => trigger,
+        onPostDeactivate,
+      };
+      const mkTrap = (active) => (
+        <>
+          <button>trigger</button>
+          <TestFocusTrap active={active} focusTrapOptions={firstOptions}>
+            <div>
+              <button>inside</button>
+            </div>
+          </TestFocusTrap>
+        </>
+      );
+
+      const { rerender } = render(mkTrap(false));
+      trigger = screen.getByText('trigger');
+      trigger.focus();
+      rerender(mkTrap(true));
+      await waitFor(() => expect(screen.getByText('inside')).toHaveFocus());
+
+      const onTriggerFocus = jest.fn();
+      trigger.addEventListener('focus', onTriggerFocus);
+      rerender(mkTrap(false));
+      rerender(mkTrap(true));
+
+      await waitFor(() => expect(onPostDeactivate).toHaveBeenCalled());
+      expect(onTriggerFocus).not.toHaveBeenCalled();
+      expect(screen.getByText('inside')).toHaveFocus();
+    });
+
+    it('returns focus to the outer trap, then to its trigger, as nested traps deactivate', async () => {
+      const NestedTrapsExample = () => {
+        const [depth, setDepth] = React.useState(0);
+        return (
+          <>
+            <button onClick={() => setDepth(1)}>open outer</button>
+            <TestFocusTrap active={depth > 0}>
+              <div>
+                <button onClick={() => setDepth(2)}>open inner</button>
+                <button onClick={() => setDepth(0)}>close outer</button>
+                <TestFocusTrap active={depth > 1}>
+                  <div>
+                    <button onClick={() => setDepth(1)}>close inner</button>
+                    <button onClick={() => setDepth(0)}>close both</button>
+                  </div>
+                </TestFocusTrap>
+              </div>
+            </TestFocusTrap>
+          </>
+        );
+      };
+      const expectFocused = (text) =>
+        waitFor(() => expect(screen.getByText(text)).toHaveFocus());
+
+      render(<NestedTrapsExample />);
+
+      await user.click(screen.getByText('open outer'));
+      await expectFocused('open inner');
+      await user.click(screen.getByText('open inner'));
+      await expectFocused('close inner');
+      await user.click(screen.getByText('close inner'));
+      await expectFocused('open inner');
+      await user.click(screen.getByText('close outer'));
+      await expectFocused('open outer');
+
+      await user.click(screen.getByText('open outer'));
+      await expectFocused('open inner');
+      await user.click(screen.getByText('open inner'));
+      await expectFocused('close inner');
+      await user.click(screen.getByText('close both'));
+      await expectFocused('open outer');
+    });
+  });
+
   describe('always-present focus traps', () => {
     it('can be activated and deactivated while still on the screen', async () => {
       const AlwaysPresentFocusTrapExample = ({
