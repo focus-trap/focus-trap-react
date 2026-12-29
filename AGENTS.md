@@ -74,8 +74,21 @@ What the checklist doesn't tell you:
 
 - **Jest** (jsdom, React Testing Library) covers props, options, callbacks, refs, and errors. jsdom has no layout, so every trap needs `tabbableOptions.displayCheck: 'none'`. Use the `getTestFocusTrapOptions()` helper, or `tabbable` finds no tabbable nodes and the trap throws.
 - **Cypress** covers what needs a real browser: Tab order, clicks outside the trap, and focus return, all through the demo pages. To add a scenario, create `demo/js/demo-<name>.js`, import it in [`demo/js/index.js`](demo/js/index.js), add its `#demo-<name>` container to [`demo/index.html`](demo/index.html), then write the test.
-- **Check by hand** in the demo: the Shadow DOM demo (Cypress can't see focus inside a shadow root) and the iframe demo have no automated tests.
 - Strict Mode is only exercised by the `special-element` demo, not by Jest.
+
+### Manually tested demos
+
+Some demos have no automated tests, mainly because Cypress lacks proper tabbing support. They are the ones marked `TEST MANUALLY` in [`demo/js/index.js`](demo/js/index.js), currently the Shadow DOM demo, plus the iframe demo, which isn't marked.
+
+> 🔺 If you change code, ALWAYS test **all** of these demos in a real browser, even if your change seems unrelated to them.
+
+1. Use whatever browser automation MCP you have, such as one for Chrome. If you have none, ask the user to install one so that the demos can be checked.
+2. Serve the demos with `npm start`, which builds `dist/` first, and open http://localhost:9966. If you edit the source after that, run `npm run build` and reload the page.
+3. In each demo, activate the trap, then go all the way around it in both directions, checking which element has focus after each key. Send real Tab and Shift+Tab key presses through the MCP: events dispatched by page script don't move focus. For focus inside an open shadow root, follow `shadowRoot.activeElement`; a closed one only shows its host. For the iframe, follow `contentDocument.activeElement`.
+4. Deactivate the trap and check that focus returns to the button that activated it. The iframe demo is the exception: it removes the iframe on deactivation, so focus ends up on the page's `<body>`.
+5. Stop the server.
+
+If the demos still can't be tested, say so in bold in the PR description: `**🔺 The manually tested demos could not be tested.**` The only exception is if the user tells you that they tested the demos themselves. Never claim that they were tested otherwise.
 
 ## Code conventions
 
