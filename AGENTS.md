@@ -17,7 +17,7 @@ Guidance for coding agents working in this repo. [CONTRIBUTING.md](CONTRIBUTING.
 
 ## Commands
 
-Use npm; `package-lock.json` is the lockfile. CI's lint and unit test job runs on the latest Node.
+Use npm; `package-lock.json` is the lockfile.
 
 ```bash
 npm ci                    # install; also builds dist/ via the `prepare` script
@@ -39,7 +39,7 @@ Run `npm test` before finishing a source change. Without a browser, run everythi
 
 **Lifecycle.** The trap is created lazily in `setupFocusTrap()`, the first time the component is `active` _and_ has at least one container element. After that, `componentDidUpdate()` translates changes to `active`, `paused`, and `containerElements` into calls on the same trap instance. Unmounting deactivates it.
 
-**`focusTrapOptions` is read once, in the constructor.** Later changes to the prop don't reach the trap. This is documented behavior, not a bug to fix in passing.
+**`focusTrapOptions` is read once, in the constructor.** Later changes to the prop don't reach the trap. The one live read is `document`, in `getDocument()`, which the component uses to find the element to return focus to. Reading options once is documented behavior, not a bug to fix in passing.
 
 **Five options are intercepted.** React can move focus (e.g. `autoFocus`) before the trap activates, so the component records the previously focused element and returns focus itself. It always tells `focus-trap` not to. That is why `returnFocusOnDeactivate`, `checkCanReturnFocus`, `onDeactivate`, `onPostDeactivate`, and `clickOutsideDeactivates` go into `this.originalOptions`, with internal handlers standing in for them in `this.internalOptions`. All other options pass straight through.
 
