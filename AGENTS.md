@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Guidance for coding agents working in this repo. [CONTRIBUTING.md](CONTRIBUTING.md) covers the human workflow and [README.md](README.md) documents the public API.
+Guidance for coding agents working in this repo. [README.md](README.md) documents the public API.
 
 ## Project overview
 
@@ -35,6 +35,23 @@ npm test                  # format:check, lint, coverage, types, then E2E in Chr
 
 Run `npm test` before finishing a source change. Without a browser, run everything but the E2E step and say that you skipped it. [CI](.github/workflows/ci.yml) runs the same checks plus a build, with E2E in both Chrome and Firefox.
 
+## Preparing a change
+
+[CONTRIBUTING.md](CONTRIBUTING.md) and the checklist in the [PR template](.github/pull_request_template.md) apply to agents too:
+
+1. **Before you start,** read both.
+2. **While you work,** cover every checklist item that applies to the change.
+3. **Before you open the PR,** confirm that each applicable item is met. In the PR, say which ones aren't and why. Use the template, and leave its checklist in place.
+
+What the checklist doesn't tell you:
+
+- **Changeset:** the command is `npx changeset`; there is no `npm run changeset` script. See [Changesets and releases](#changesets-and-releases) for when one is needed.
+- **Prop-types:** the component no longer has any. Update `index.d.ts` instead.
+- **Typings and README:** update both by hand when a prop changes. `tsc` doesn't compare the types with the source, so nothing catches a mismatch.
+- **Browser compatibility:** Babel compiles the published source but adds no polyfills, so a newer Web API must already be in every supported browser.
+- **React compatibility:** only React 19 is installed, locally and in CI. To test React 18, run `npm install --no-save react@18 react-dom@18 && npm run test:unit`, then `npm ci` to restore React 19.
+- **SSR:** no test covers it. After `npm run build`, render the component from `dist/` with `renderToString()` from `react-dom/server` in plain Node, where `document` doesn't exist.
+
 ## Architecture
 
 **Lifecycle.** The trap is created lazily in `setupFocusTrap()`, the first time the component is `active` _and_ has at least one container element. After that, `componentDidUpdate()` translates changes to `active`, `paused`, and `containerElements` into calls on the same trap instance. Unmounting deactivates it.
@@ -58,15 +75,12 @@ Run `npm test` before finishing a source change. Without a browser, run everythi
 - **Jest** (jsdom, React Testing Library) covers props, options, callbacks, refs, and errors. jsdom has no layout, so every trap needs `tabbableOptions.displayCheck: 'none'`. Use the `getTestFocusTrapOptions()` helper, or `tabbable` finds no tabbable nodes and the trap throws.
 - **Cypress** covers what needs a real browser: Tab order, clicks outside the trap, and focus return, all through the demo pages. To add a scenario, create `demo/js/demo-<name>.js`, import it in [`demo/js/index.js`](demo/js/index.js), add its `#demo-<name>` container to [`demo/index.html`](demo/index.html), then write the test.
 - **Check by hand** in the demo: the Shadow DOM demo (Cypress can't see focus inside a shadow root) and the iframe demo have no automated tests.
-- **React 18 is not tested.** Only React 19 is installed, locally and in CI, so check any version-dependent change against React 18 yourself.
 - Strict Mode is only exercised by the `special-element` demo, not by Jest.
 
 ## Code conventions
 
-- Published source is compiled by Babel but not polyfilled, so check browser support, Safari included, before using a newer Web API.
 - `src/` and `test/` are CommonJS; `demo/js/` is ESM.
 - Keep both exports, the named `FocusTrap` and the deprecated default, in `src/` and `index.d.ts`.
-- When a prop changes, update `index.d.ts` and the README by hand. `tsc` doesn't compare the types with the source, so nothing catches a mismatch.
 - ESLint rejects comments that start with `DEBUG`, `FIXME`, or `HACK`.
 - Prettier's scripts skip Markdown. Don't reformat `README.md` or `CONTRIBUTING.md` wholesale; neither is Prettier-formatted.
 
@@ -74,7 +88,7 @@ Run `npm test` before finishing a source change. Without a browser, run everythi
 
 - Changes that affect the published package (source, types, or the `focus-trap` / `tabbable` versions) need a changeset: run `npx changeset`, or add a `.changeset/<name>.md` in the same format. Docs, demo, test, and tooling changes don't.
 - Don't edit `CHANGELOG.md` or bump `version` by hand. On `master`, the [release workflow](.github/workflows/release.yml) opens a "Version Packages" PR, and merging that publishes to npm.
-- Fill in the [PR template](.github/pull_request_template.md) and leave its checklist in place.
+- Publishing and updating the hosted demo (the `gh-pages` branch) are maintainer tasks; don't do either unless asked.
 
 ## Gotchas
 
