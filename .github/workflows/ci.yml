@@ -15,7 +15,8 @@ jobs:
       CI: true
     strategy:
       matrix:
-        # latest STABLE version: `latest` can resolve to a prerelease, but a semver range can't
+        # Latest stable Node: '*' is a semver range, so it matches the newest release but
+        #  skips prereleases, whereas 'latest' can resolve to an alpha. Don't pin a version.
         node-version: ['*']
     steps:
       - name: Checkout
