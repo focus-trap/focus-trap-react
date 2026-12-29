@@ -8,21 +8,23 @@ on:
 
 jobs:
   test:
-    name: Lint & Test
+    # NOTE: branch protection requires the check name to be exactly "Lint & Test (latest)"
+    name: Lint & Test (${{ matrix.node-version == '*' && 'latest' || matrix.node-version }})
     runs-on: ubuntu-latest
     env:
       CI: true
     strategy:
       matrix:
-        node-version: ['latest']
+        # latest STABLE version: `latest` can resolve to a prerelease, but a semver range can't
+        node-version: ['*']
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup Node ${{ matrix.node }}
+      - name: Setup Node ${{ matrix.node-version }}
         uses: actions/setup-node@v4
         with:
-          node-version: ${{ matrix.node }}
+          node-version: ${{ matrix.node-version }}
           check-latest: true
           cache: npm
 
