@@ -10,17 +10,17 @@ Lint with `npm run lint`
 
 Run the demos with `npm start`. Then open your browser to http://localhost:9966
 
-> Note that changes to **test** files ([demo](./demo) HTML and JS) are hot-reloaded, but changes to the [source](index.js) **are not**. It would be great if source changes were also hot-reloaded. If you know how to fix that, please do!
+> Note that changes to **test** files ([demo](./demo) HTML and JS) are hot-reloaded, but changes to the [source](src/focus-trap-react.js) **are not**. It would be great if source changes were also hot-reloaded. If you know how to fix that, please do!
 
 ## Testing
 
 Test with `npm test` (checks formatting, checks lint, runs both unit and E2E tests).  
-To troubleshoot headless E2E test failures, recording can be found at `cypress/videos/*.mp4`.  
+To troubleshoot headless E2E test failures, screenshots can be found in `cypress/screenshots/`.  
 Note: By default `chrome` is the browser on which headless E2E test are running
 
 Unit test (only) with `npm run test:unit`
 
-E2E test can alo be run in interactive mode on Cypress UI which is easier for development and troubleshooting with `npm run test:cypress`
+E2E test can also be run in interactive mode on Cypress UI which is easier for development and troubleshooting with `npm run test:e2e:dev`
 
 ## API Changes
 
@@ -36,9 +36,7 @@ If your changes don't affect the source or typings, then a changeset is not need
 
 We want to recognize **all** contributions. To that end, we use the [All Contributors Bot](https://allcontributors.org/docs/en/bot/usage) to automate adding all types of contributions to our [README](README.md).
 
-You can also use the [All Contributors CLI](https://allcontributors.org/docs/en/cli/usage) instead of the bot: `npm run all-contributors add <USERNAME> <KEY>[,<KEY>...]` (where `KEY` is an [emoji key](https://allcontributors.org/docs/en/emoji-key) contribution term). Then run `npm run all-contributors generate` to update the README.
-
-Please feel free to use the bot on your own issue or PR to add yourself as a contributor (or use the CLI), or remind one of the maintainers to do so.
+Please feel free to use the bot on your own issue or PR to add yourself as a contributor, or remind one of the maintainers to do so.
 
 > ✨ No contribution is too small not to be included. We appreciate your help!
 
@@ -80,7 +78,7 @@ $ git push # to master
 
 ## publishing
 $ npm test
-$ npm build
+$ npm run build
 $ npx changeset publish # you'll need publish permission to do this, will prompt for OTP
 $ git push --tags
 ```
