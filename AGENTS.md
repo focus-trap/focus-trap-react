@@ -43,11 +43,12 @@ Run `npm test` before finishing a source change. Without a browser, run everythi
 2. **While you work,** cover every checklist item that applies to the change.
 3. **Before you open the PR,** confirm that each applicable item is met. In the PR, say which ones aren't and why. Use the template, and leave its checklist in place.
 
+> 🔺 The source is JavaScript only, and its typings are maintained separately, by hand, in [`index.d.ts`](index.d.ts). ALWAYS update them if your change affects them, and keep the APIs described in the [README](README.md) in sync too. No check catches a mismatch: `npm run test:types` only validates `index.d.ts` itself.
+
 What the checklist doesn't tell you:
 
 - **Changeset:** the command is `npx changeset`; there is no `npm run changeset` script. See [Changesets and releases](#changesets-and-releases) for when one is needed.
-- **Prop-types:** the component no longer has any. Update `index.d.ts` instead.
-- **Typings and README:** update both by hand when a prop changes. `tsc` doesn't compare the types with the source, so nothing catches a mismatch.
+- **Prop-types:** the component no longer has any; its typings replace them.
 - **Browser compatibility:** Babel compiles the published source but adds no polyfills, so a newer Web API must already be in every supported browser.
 - **React compatibility:** only React 19 is installed, locally and in CI. To test React 18, run `npm install --no-save react@18 react-dom@18 && npm run test:unit`, then `npm ci` to restore React 19.
 - **SSR:** no test covers it. After `npm run build`, render the component from `dist/` with `renderToString()` from `react-dom/server` in plain Node, where `document` doesn't exist.
