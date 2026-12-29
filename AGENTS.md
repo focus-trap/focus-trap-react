@@ -17,7 +17,7 @@ Guidance for coding agents working in this repo. [CONTRIBUTING.md](CONTRIBUTING.
 
 ## Commands
 
-Use npm; `package-lock.json` is the lockfile. CI's lint and unit test job runs on the latest stable Node.
+Use npm; `package-lock.json` is the lockfile. CI's lint and unit test job and the release workflow run on the latest stable Node; don't pin a version.
 
 ```bash
 npm ci                    # install; also builds dist/ via the `prepare` script
